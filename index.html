@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bar kod skener</title>
+<meta name="claude:search" content="Lažni bar kod skener za mobitel. Dodirom na gumb crvena linija prijeđe preko bar koda i začuje se beep. Minimalistički svijetli izgled.">
+<style>
+:root{--bg:#e9eaec;--ink:#1b1c1e;--corner:#b9bcc0;--card:#fff;--red:#ff1f1f;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px}
+.frame{position:relative;width:min(80vw,320px);aspect-ratio:1}
+.frame i{position:absolute;width:44px;height:44px;border:7px solid var(--corner)}
+.frame i:nth-child(1){top:0;left:0;border-right:0;border-bottom:0;border-radius:18px 0 0 0}
+.frame i:nth-child(2){top:0;right:0;border-left:0;border-bottom:0;border-radius:0 18px 0 0}
+.frame i:nth-child(3){bottom:0;left:0;border-right:0;border-top:0;border-radius:0 0 0 18px}
+.frame i:nth-child(4){bottom:0;right:0;border-left:0;border-top:0;border-radius:0 0 18px 0}
+.code{position:absolute;inset:18% 13%;background:var(--card);box-shadow:0 0 0 10px var(--card)}
+svg{width:100%;height:100%;display:block}
+video{position:absolute;inset:8px;width:calc(100% - 16px);height:calc(100% - 16px);object-fit:cover;border-radius:14px}
+.cam .code,video{display:none}.cam video{display:block}
+.laser{position:absolute;opacity:.55;left:4%;right:4%;top:50%;height:8px;margin-top:-4px;border-radius:4px;background:var(--red);box-shadow:0 0 14px var(--red)}
+.scan .laser{animation:move .9s ease-in-out}
+@keyframes move{0%,100%{top:50%}30%{top:16%}70%{top:84%}}
+p{margin:0;min-height:1.4em;font-size:1.1rem}
+button{font:600 1.2rem system-ui,sans-serif;background:var(--ink);color:#fff;border:0;border-radius:999px;padding:18px 64px;touch-action:manipulation}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.6}
+</style>
+</head>
+<body>
+<div class="frame" id="frame">
+  <i></i><i></i><i></i><i></i>
+  <video id="video" autoplay muted playsinline></video>
+  <div class="code"><svg viewBox="0 0 60 40" preserveAspectRatio="none" aria-hidden="true"><path stroke="#1b1c1e" stroke-width="2" d="M1 0V40M5 0V40M14 0V40M24 0V40M28 0V40M37 0V40M47 0V40M51 0V40M59 0V40"/><path stroke="#1b1c1e" stroke-width="1" d="M8.5 0V40M11 0V40M18 0V40M21 0V40M32 0V40M34.5 0V40M41 0V40M44 0V40M55 0V40"/></svg></div>
+  <div class="laser"></div>
+</div>
+<p id="status" role="status"></p>
+<button id="btn" type="button">Skeniraj</button>
+<script>
+const btn=document.getElementById('btn'),frame=document.getElementById('frame'),status=document.getElementById('status');
+let ctx,stream;
+const video=document.getElementById('video');
+async function camera(){
+  if(stream&&stream.active)return;
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+    video.srcObject=stream;frame.classList.add('cam');
+  }catch(e){
+    frame.classList.remove('cam');
+    status.textContent='Kamera ovdje nije dostupna';
+  }
+}
+function beep(){
+  const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime;
+  o.type='square';o.frequency.value=1850;
+  g.gain.setValueAtTime(.25,t);g.gain.setValueAtTime(.25,t+.12);g.gain.linearRampToValueAtTime(0,t+.14);
+  o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+.15);
+}
+btn.onclick=async()=>{
+  try{
+    if(navigator.audioSession)navigator.audioSession.type='playback';
+    ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();
+    ctx.resume();
+  }catch(e){}
+  btn.disabled=true;
+  await camera();
+  status.textContent=stream&&stream.active?'Skeniram…':'Skeniram bez kamere…';
+  frame.classList.add('scan');
+  setTimeout(()=>{
+    try{beep()}catch(e){}
+    if(navigator.vibrate)navigator.vibrate(80);
+    status.textContent='Skenirano ✓';
+    frame.classList.remove('scan');btn.disabled=false;
+  },900);
+};
+</script>
+</body>
+</html>
